@@ -1,0 +1,47 @@
+---
+- name: Debug managed Kubernetes cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    cluster_name: diploma
+
+  tasks:
+    - name: Wait until the cluster is running
+      ansible.builtin.command: yc managed-kubernetes cluster get {{ cluster_name }} --format json
+      register: cluster
+      changed_when: false
+      retries: 60
+      delay: 20
+      until: cluster.rc == 0 and (cluster.stdout | from_json).status == "RUNNING"
+
+    - name: Write kubeconfig
+      ansible.builtin.command: >
+        yc managed-kubernetes cluster get-credentials {{ cluster_name }}
+        --external --force
+      changed_when: true
+
+    - name: Show nodes
+      ansible.builtin.command: kubectl get nodes -o wide
+      register: nodes
+      changed_when: false
+      retries: 20
+      delay: 15
+      until: nodes.rc == 0
+
+    - name: Show pods
+      ansible.builtin.command: kubectl get pods --all-namespaces
+      register: pods
+      changed_when: false
+      retries: 10
+      delay: 10
+      until: pods.rc == 0
+
+    - name: Print nodes
+      ansible.builtin.debug:
+        var: nodes.stdout_lines
+
+    - name: Print pods
+      ansible.builtin.debug:
+        var: pods.stdout_lines

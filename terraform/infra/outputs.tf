@@ -1,0 +1,19 @@
+output "cluster_id" {
+  description = "Managed Kubernetes cluster id"
+  value       = yandex_kubernetes_cluster.diploma.id
+}
+
+output "cluster_name" {
+  description = "Managed Kubernetes cluster name"
+  value       = yandex_kubernetes_cluster.diploma.name
+}
+
+output "master_public_ip" {
+  description = "Public IP of the Kubernetes API"
+  value       = yandex_kubernetes_cluster.diploma.master[0].external_v4_address
+}
+
+output "kubeconfig_command" {
+  description = "Command that writes cluster credentials to ~/.kube/config"
+  value       = "yc managed-kubernetes cluster get-credentials ${yandex_kubernetes_cluster.diploma.name} --external --force"
+}
