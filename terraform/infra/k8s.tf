@@ -14,7 +14,7 @@ resource "yandex_kubernetes_cluster" "diploma" {
   }
 
   kms_provider {
-    key_id = data.yandex_kms_symmetric_key.k8s.id
+    key_id = yandex_kms_symmetric_key.k8s.id
   }
 
   master {
@@ -53,9 +53,9 @@ resource "yandex_kubernetes_node_group" "workers" {
     platform_id = "standard-v3"
 
     resources {
-      cores         = 2
-      memory        = 4
-      core_fraction = 20
+      cores         = 4
+      memory        = 8
+      core_fraction = 50
     }
 
     boot_disk {
@@ -80,6 +80,12 @@ resource "yandex_kubernetes_node_group" "workers" {
     metadata = {
       ssh-keys = "ubuntu:${local.ssh_public_key}"
     }
+  }
+
+  # A second VM in zone d exceeds the core quota. Resize the existing node in place.
+  deploy_policy {
+    max_expansion   = 0
+    max_unavailable = 1
   }
 
   scale_policy {

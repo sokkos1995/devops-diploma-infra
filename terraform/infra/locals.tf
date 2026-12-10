@@ -1,3 +1,4 @@
 locals {
-  ssh_public_key = file("~/.ssh/id_ed25519.pub")
+  # Public half only. Committed so CI can apply the node group without a home directory.
+  ssh_public_key = trimspace(file("${path.module}/ssh-public-key.pub"))
 }

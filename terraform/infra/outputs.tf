@@ -17,3 +17,8 @@ output "kubeconfig_command" {
   description = "Command that writes cluster credentials to ~/.kube/config"
   value       = "yc managed-kubernetes cluster get-credentials ${yandex_kubernetes_cluster.diploma.name} --external --force"
 }
+
+output "registry_id" {
+  description = "Container Registry id. Image path is cr.yandex/<id>/home"
+  value       = yandex_container_registry.app.id
+}

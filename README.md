@@ -8,11 +8,13 @@
 diploma-infra/
 ├── terraform/
 │   ├── bootstrap/   # бакет state. Аккаунт создан один раз, state локальный
-│   └── infra/       # VPC, IAM кластера, KMS, мастер, node group. State в бакете
-└── ansible/         # playbook: kubeconfig и kubectl get
+│   └── infra/       # VPC, IAM, KMS, реестр, мастер, node group. State в бакете
+├── k8s/             # ingress-nginx и kube-prometheus-stack
+├── ansible/         # playbook: kubeconfig и kubectl get
+└── .github/workflows/terraform.yml
 ```
 
-Нужны: Terraform `~> 1.15`, `yc`, `kubectl`, Ansible и публичный ключ `~/.ssh/id_ed25519.pub`.
+Нужны: Terraform `~> 1.15`, `yc`, `kubectl`, Helm, Ansible. Публичный ключ нод лежит в `terraform/infra/ssh-public-key.pub`, приватная половина остаётся в `~/.ssh/id_ed25519`.
 
 Каталог `b1g51e8snmd071om17j0`, папка `b1gkfhvrdn8er82j6v3s`. Другой каталог задаётся переменными `cloud_id` и `folder_id`.
 
@@ -56,7 +58,18 @@ terraform apply
 
 ## 2. Сеть и кластер (Terraform)
 
-Региональный мастер в `ru-central1-a`, `ru-central1-d` и `ru-central1-e`. Сеть кластера в режиме Cilium tunnel, чтобы не занимать дополнительные подсети под pods и services. Группа узлов прерываемая: 2 vCPU 20%, 4 ГБ, HDD 32 ГБ, одна нода в `ru-central1-d`. В `a` квота на 32 ГБ ещё не проходит, в `e` доступно 20 ГБ, а API ноды требует минимум 30 ГБ. Размер группы — переменная `node_count`.
+Региональный мастер в `ru-central1-a`, `ru-central1-d` и `ru-central1-e`. Сеть кластера в режиме Cilium tunnel, чтобы не занимать дополнительные подсети под pods и services. Группа узлов прерываемая: 4 vCPU 50%, 8 ГБ, HDD 32 ГБ, одна нода в `ru-central1-d`. Квота ядер зоны не пускает вторую машину рядом со старой, поэтому смена размера идёт без расширения группы (`max_expansion = 0`): Яндекс останавливает текущую ноду и меняет её на месте. В `a` квота на диск 32 ГБ не проходит, в `e` доступно 20 ГБ, а API ноды требует минимум 30 ГБ, поэтому воркеры стоят только в `d`. Размер группы — переменная `node_count`.
+
+Тот же apply создаёт KMS-ключ `k8s-diploma` и Container Registry `diploma`. Если ключ уже был в облаке до этого ресурса, его нужно импортировать в state до apply, иначе появится второй ключ и мастер сменит шифрование:
+
+```bash
+cd terraform/infra
+terraform init -backend-config=backend.hcl
+terraform import yandex_kms_symmetric_key.k8s "$(yc kms symmetric-key get --name k8s-diploma --format json | jq -r .id)"
+terraform apply
+```
+
+После apply в output есть `registry_id`. Образ приложения: `cr.yandex/<registry_id>/home`. Роль `editor` у `sokkos-netology` уже позволяет и push из CI, и pull с нод.
 
 Кластер создаётся примерно 10–20 минут.
 
@@ -92,6 +105,35 @@ ansible-playbook playbook.yml
 kubectl get nodes
 kubectl get pods --all-namespaces
 ```
+
+## 4. Ingress и мониторинг
+
+Один балансировщик ingress-nginx слушает 80 порт. Приложение из репозитория `devops-dimploma-app` открывается на `http://<ip>/`, Grafana на `http://<ip>/grafana`. Prometheus и Alertmanager снаружи не публикуются.
+
+Чарт `kube-prometheus-stack` 94.5.0 ставит оператор, Prometheus, Grafana, Alertmanager и node-exporter. Дашборды Kubernetes приходят вместе с чартом. Values лежат в `k8s/monitoring-values.yaml`: retention Prometheus 12 часов, том 5 ГБ класса `yc-network-hdd`.
+
+```bash
+cd k8s
+./install-cluster.sh
+```
+
+Grafana: логин `admin`, пароль `diploma-admin`.
+
+## 5. Terraform из GitHub Actions
+
+Workflow `.github/workflows/terraform.yml` на pull request делает `terraform plan`, на push в `main` ещё и `terraform apply`. `destroy` в workflow нет.
+
+Секреты репозитория `sokkos1995/devops-diploma-infra` (и те же три в репозитории приложения, ему для сборки нужен только ключ SA):
+
+| Секрет | Откуда |
+| --- | --- |
+| `YC_SA_JSON` | содержимое `~/.authorized_key.json` |
+| `TF_STATE_ACCESS_KEY` | `access_key` из `terraform/infra/backend.hcl` |
+| `TF_STATE_SECRET_KEY` | `secret_key` из того же файла |
+
+Бакет state в workflow указан явно: `diploma-tfstate-b1gkfhvrdn8er82j6v3s`. `backend.hcl` в git не коммитится.
+
+Для сдачи подойдут скриншоты зелёного apply на вкладке Actions.
 
 ## Уничтожение стенда
 
