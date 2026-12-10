@@ -111,7 +111,7 @@ kubectl get pods --all-namespaces
 
 ## 4. Ingress и мониторинг
 
-Один балансировщик ingress-nginx слушает 80 порт на статическом IP из Terraform (`yandex_vpc_address.ingress`). A-запись Cloud DNS `diploma.netology-kdsoko.com` указывает на этот IP. Приложение: `http://diploma.netology-kdsoko.com/`, Grafana: `http://diploma.netology-kdsoko.com/grafana`. Prometheus и Alertmanager снаружи не публикуются.
+Один балансировщик ingress-nginx слушает 80 порт на статическом IP из Terraform (`yandex_vpc_address.ingress`). A-запись Cloud DNS `diploma.netology-kdsoko.com` указывает на этот IP. Приложение: `http://diploma.netology-kdsoko.com/`, Grafana: `http://153.51.184.213/grafana`. Prometheus и Alertmanager снаружи не публикуются.
 
 Чарт `kube-prometheus-stack` 94.5.0 ставит оператор, Prometheus, Grafana, Alertmanager и node-exporter. Дашборды Kubernetes приходят вместе с чартом. Values лежат в `k8s/monitoring-values.yaml`: retention Prometheus 12 часов, том 5 ГБ класса `yc-network-hdd`.
 
@@ -127,7 +127,7 @@ INGRESS_IP="$(cd ../terraform/infra && terraform output -raw ingress_public_ip)"
 
 Grafana: логин `admin`, пароль `diploma-admin`.
 
-Текущий стенд: приложение `http://diploma.netology-kdsoko.com/`, Grafana `http://diploma.netology-kdsoko.com/grafana`.
+Текущий стенд: приложение `http://153.51.184.213/` (DNS `diploma.netology-kdsoko.com` после NS), Grafana `http://153.51.184.213/grafana`.
 
 ## 5. Terraform из GitHub Actions
 
