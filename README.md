@@ -119,6 +119,8 @@ cd k8s
 
 Grafana: логин `admin`, пароль `diploma-admin`.
 
+Текущий стенд (2026-12-10): приложение `http://89.169.137.205/`, Grafana `http://89.169.137.205/grafana`.
+
 ## 5. Terraform из GitHub Actions
 
 Workflow `.github/workflows/terraform.yml` на pull request делает `terraform plan`, на push в `main` ещё и `terraform apply`. `destroy` в workflow нет.
