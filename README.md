@@ -89,6 +89,9 @@ terraform apply -var='node_count=3'
 
 - `master_public_ip` — публичный адрес API
 - `kubeconfig_command` — команда, которая записывает доступ в `~/.kube/config`
+- `ingress_public_ip` — статический IP для ingress-nginx
+- `app_fqdn` — `netology-diploma-sokkos.ru`
+- `dns_zone_ns` — NS зоны Cloud DNS
 
 ## 3. Проверка кластера (Ansible)
 
@@ -108,18 +111,23 @@ kubectl get pods --all-namespaces
 
 ## 4. Ingress и мониторинг
 
-Один балансировщик ingress-nginx слушает 80 порт. Приложение из репозитория `devops-dimploma-app` открывается на `http://<ip>/`, Grafana на `http://<ip>/grafana`. Prometheus и Alertmanager снаружи не публикуются.
+Один балансировщик ingress-nginx слушает 80 порт на статическом IP из Terraform (`yandex_vpc_address.ingress`). A-запись Cloud DNS `netology-diploma-sokkos.ru` указывает на этот IP. Приложение: `http://netology-diploma-sokkos.ru/`, Grafana: `http://netology-diploma-sokkos.ru/grafana`. Prometheus и Alertmanager снаружи не публикуются.
 
 Чарт `kube-prometheus-stack` 94.5.0 ставит оператор, Prometheus, Grafana, Alertmanager и node-exporter. Дашборды Kubernetes приходят вместе с чартом. Values лежат в `k8s/monitoring-values.yaml`: retention Prometheus 12 часов, том 5 ГБ класса `yc-network-hdd`.
 
+После `terraform apply` в `terraform/infra`:
+
 ```bash
 cd k8s
-./install-cluster.sh
+INGRESS_IP="$(cd ../terraform/infra && terraform output -raw ingress_public_ip)" \
+  ./install-cluster.sh
 ```
+
+Скрипт сам подставляет `loadBalancerIP` и FQDN Grafana, если outputs уже есть.
 
 Grafana: логин `admin`, пароль `diploma-admin`.
 
-Текущий стенд (2026-12-10): приложение `http://89.169.137.205/`, Grafana `http://89.169.137.205/grafana`.
+Текущий стенд: приложение `http://netology-diploma-sokkos.ru/`, Grafana `http://netology-diploma-sokkos.ru/grafana`. Проверка DNS: `dig @ns1.yandexcloud.net netology-diploma-sokkos.ru A`.
 
 ## 5. Terraform из GitHub Actions
 

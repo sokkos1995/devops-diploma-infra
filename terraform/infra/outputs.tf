@@ -22,3 +22,23 @@ output "registry_id" {
   description = "Container Registry id. Image path is cr.yandex/<id>/home"
   value       = yandex_container_registry.app.id
 }
+
+output "ingress_public_ip" {
+  description = "Static public IPv4 for ingress-nginx LoadBalancer"
+  value       = yandex_vpc_address.ingress.external_ipv4_address[0].address
+}
+
+output "app_fqdn" {
+  description = "Public FQDN for the app and Grafana (/grafana)"
+  value       = local.app_fqdn
+}
+
+output "dns_zone_id" {
+  description = "Cloud DNS public zone id"
+  value       = yandex_dns_zone.diploma.id
+}
+
+output "dns_zone_ns" {
+  description = "Public NS of Yandex Cloud DNS (use with dig @...)"
+  value       = ["ns1.yandexcloud.net.", "ns2.yandexcloud.net."]
+}

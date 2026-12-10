@@ -52,3 +52,16 @@ variable "subnets" {
   }
   description = "Subnets for the regional master. Workers run only in d: a and e cannot fit a 32 GB HDD."
 }
+
+variable "dns_zone" {
+  type        = string
+  # example.ru. is already occupied as a public Cloud DNS zone in YC.
+  default     = "netology-diploma-sokkos.ru."
+  description = "Public Cloud DNS zone name (must end with a dot; globally unique in YC)"
+}
+
+variable "app_hostname" {
+  type        = string
+  default     = "@"
+  description = "A-record name under dns_zone (@ = zone apex) for the ingress LoadBalancer"
+}

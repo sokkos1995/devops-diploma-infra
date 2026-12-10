@@ -7,3 +7,6 @@ crash.*.log
 # generated backend config
 backend.hcl
 *.auto.tfvars
+
+tfplan*
+*.tfplan

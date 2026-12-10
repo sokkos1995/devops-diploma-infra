@@ -78,6 +78,8 @@ grafana:
   ingress:
     enabled: true
     ingressClassName: nginx
+    hosts:
+      - netology-diploma-sokkos.ru
     path: /grafana
     pathType: Prefix
   serviceMonitor:
