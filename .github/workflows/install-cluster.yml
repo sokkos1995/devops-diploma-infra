@@ -1,0 +1,68 @@
+name: install-cluster
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  YC_CLOUD_ID: b1g51e8snmd071om17j0
+  YC_FOLDER_ID: b1gkfhvrdn8er82j6v3s
+  YC_CLUSTER_NAME: diploma
+  GODEBUG: netdns=go
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Yandex Cloud CLI
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yandex-cloud" -n
+          echo "$HOME/yandex-cloud/bin" >> "$GITHUB_PATH"
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Install Helm
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+      - name: Configure service account
+        env:
+          YC_SA_JSON: ${{ secrets.YC_SA_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$YC_SA_JSON" > "$RUNNER_TEMP/sa.json"
+          yc config set service-account-key "$RUNNER_TEMP/sa.json"
+          yc config set cloud-id "$YC_CLOUD_ID"
+          yc config set folder-id "$YC_FOLDER_ID"
+
+      - name: Wait for cluster and kubeconfig
+        run: |
+          for i in $(seq 1 60); do
+            status=$(yc managed-kubernetes cluster get --name "$YC_CLUSTER_NAME" --format json | jq -r .status)
+            echo "status=$status"
+            if [ "$status" = "RUNNING" ]; then
+              yc managed-kubernetes cluster get-credentials "$YC_CLUSTER_NAME" --external --force
+              if kubectl get nodes; then
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "cluster not ready"
+          exit 1
+
+      - name: Install ingress and monitoring
+        working-directory: k8s
+        run: ./install-cluster.sh
+
+      - name: Print URLs
+        run: |
+          kubectl get svc -n ingress-nginx ingress-nginx-controller
+          EXT=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+          echo "EXTERNAL_IP=$EXT"
+          echo "Application: http://$EXT/"
+          echo "Grafana:     http://$EXT/grafana   admin / diploma-admin"
