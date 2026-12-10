@@ -9,7 +9,7 @@ output "cluster_name" {
 }
 
 output "master_public_ip" {
-  description = "Public IP of the Kubernetes API"
+  description = "Public IPv4 of the Managed Kubernetes API endpoint"
   value       = yandex_kubernetes_cluster.diploma.master[0].external_v4_address
 }
 

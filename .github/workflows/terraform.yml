@@ -1,6 +1,7 @@
 name: terraform
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -18,7 +19,6 @@ env:
   TF_INPUT: "0"
   GODEBUG: netdns=go
   TF_STATE_BUCKET: diploma-tfstate-b1gkfhvrdn8er82j6v3s
-  TF_VAR_sa_key_file: ${{ runner.temp }}/sa-key.json
 
 jobs:
   terraform:
@@ -37,14 +37,18 @@ jobs:
         env:
           YC_SA_JSON: ${{ secrets.YC_SA_JSON }}
         run: |
+          test -n "$YC_SA_JSON" || { echo "Missing secret YC_SA_JSON"; exit 1; }
           umask 077
-          printf '%s' "$YC_SA_JSON" > "$TF_VAR_sa_key_file"
+          printf '%s' "$YC_SA_JSON" > "$RUNNER_TEMP/sa-key.json"
+          echo "TF_VAR_sa_key_file=$RUNNER_TEMP/sa-key.json" >> "$GITHUB_ENV"
 
       - name: Init
         env:
           TF_STATE_ACCESS_KEY: ${{ secrets.TF_STATE_ACCESS_KEY }}
           TF_STATE_SECRET_KEY: ${{ secrets.TF_STATE_SECRET_KEY }}
         run: |
+          test -n "$TF_STATE_ACCESS_KEY" || { echo "Missing secret TF_STATE_ACCESS_KEY"; exit 1; }
+          test -n "$TF_STATE_SECRET_KEY" || { echo "Missing secret TF_STATE_SECRET_KEY"; exit 1; }
           terraform init -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
             -backend-config="access_key=${TF_STATE_ACCESS_KEY}" \
