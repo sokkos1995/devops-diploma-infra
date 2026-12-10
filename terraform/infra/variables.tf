@@ -55,13 +55,18 @@ variable "subnets" {
 
 variable "dns_zone" {
   type        = string
-  # example.ru. is already occupied as a public Cloud DNS zone in YC.
-  default     = "netology-diploma-sokkos.ru."
-  description = "Public Cloud DNS zone name (must end with a dot; globally unique in YC)"
+  default     = "netology-kdsoko.com."
+  description = "Delegated public Cloud DNS zone name (must end with a dot)"
+}
+
+variable "dns_zone_name" {
+  type        = string
+  default     = "hw03-zone"
+  description = "Existing Yandex Cloud DNS zone resource name to attach the A record to"
 }
 
 variable "app_hostname" {
   type        = string
-  default     = "@"
-  description = "A-record name under dns_zone (@ = zone apex) for the ingress LoadBalancer"
+  default     = "diploma"
+  description = "A-record label under dns_zone for the ingress LoadBalancer"
 }

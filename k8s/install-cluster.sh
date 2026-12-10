@@ -11,7 +11,7 @@ fi
 
 TF_DIR="$(cd ../terraform/infra && pwd)"
 INGRESS_IP="${INGRESS_IP:-}"
-APP_FQDN="${APP_FQDN:-netology-diploma-sokkos.ru}"
+APP_FQDN="${APP_FQDN:-diploma.netology-kdsoko.com}"
 
 if [[ -z "$INGRESS_IP" ]]; then
   if command -v terraform >/dev/null && [[ -d "$TF_DIR" ]]; then

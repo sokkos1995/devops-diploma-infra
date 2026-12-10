@@ -35,7 +35,7 @@ output "app_fqdn" {
 
 output "dns_zone_id" {
   description = "Cloud DNS public zone id"
-  value       = yandex_dns_zone.diploma.id
+  value       = data.yandex_dns_zone.public.id
 }
 
 output "dns_zone_ns" {

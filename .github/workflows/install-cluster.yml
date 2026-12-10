@@ -60,11 +60,11 @@ jobs:
         run: |
           INGRESS_IP=$(yc vpc address get --name diploma-ingress --format json | jq -r '.external_ipv4_address.address')
           export INGRESS_IP
-          export APP_FQDN=netology-diploma-sokkos.ru
+          export APP_FQDN=diploma.netology-kdsoko.com
           ./install-cluster.sh
 
       - name: Print URLs
         run: |
           kubectl get svc -n ingress-nginx ingress-nginx-controller
-          echo "Application: http://netology-diploma-sokkos.ru/"
-          echo "Grafana:     http://netology-diploma-sokkos.ru/grafana   admin / diploma-admin"
+          echo "Application: http://diploma.netology-kdsoko.com/"
+          echo "Grafana:     http://diploma.netology-kdsoko.com/grafana   admin / diploma-admin"

@@ -6,14 +6,13 @@ resource "yandex_vpc_address" "ingress" {
   }
 }
 
-resource "yandex_dns_zone" "diploma" {
-  name   = "${var.vpc_name}-public"
-  zone   = var.dns_zone
-  public = true
+# Reuse the already-delegated public zone (netology-kdsoko.com).
+data "yandex_dns_zone" "public" {
+  name = var.dns_zone_name
 }
 
 resource "yandex_dns_recordset" "app" {
-  zone_id = yandex_dns_zone.diploma.id
+  zone_id = data.yandex_dns_zone.public.id
   name    = var.app_hostname
   type    = "A"
   ttl     = 300
